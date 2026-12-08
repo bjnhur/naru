@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  {{ HEAD_HTML }}
+  {{ JSON_LD }}
+  <link rel="stylesheet" href="{{ BASE_URL }}/assets/copy-code.css">
+  <script type="module" src="{{ BASE_URL }}/assets/copy-code.js"></script>
+  {% if page.get('has_youtube_thumbnail', false) %}
+  <link rel="stylesheet" href="{{ YOUTUBE_ASSETS['youtube.css'] }}">
+  <script type="module" src="{{ YOUTUBE_ASSETS['youtube.js'] }}"></script>
+  {% endif %}
+</head>
+<body>
+  {{ NAV_HTML }}
+  <main>
+    <article>
+      <h1>{{ TITLE }}</h1>
+      {{ POST_META }}
+      <div data-copy-content>{{ CONTENT_HTML }}</div>
+      {{ BYLINE }}
+    </article>
+  </main>
+  {{ FOOTER_HTML }}
+</body>
+</html>

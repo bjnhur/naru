@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
   {{ HEAD_HTML }}
-  {{ JSON_LD }}
+  {{ JSON_LD }}{% if page is defined and page.get('has_youtube_thumbnail', false) %}
+  <link rel="stylesheet" href="{{ YOUTUBE_ASSETS['youtube.css'] }}">
+  <script type="module" src="{{ YOUTUBE_ASSETS['youtube.js'] }}"></script>{% endif %}
 </head>
 <body>
   {{ NAV_HTML }}

@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ko">
-<head>{{ HEAD_HTML }}</head>
+<head>{{ HEAD_HTML }}{% if page is defined and page.get('has_youtube_thumbnail', false) %}
+  <link rel="stylesheet" href="{{ YOUTUBE_ASSETS['youtube.css'] }}">
+  <script type="module" src="{{ YOUTUBE_ASSETS['youtube.js'] }}"></script>{% endif %}</head>
 <body>
   {{ NAV_HTML }}
   <main>

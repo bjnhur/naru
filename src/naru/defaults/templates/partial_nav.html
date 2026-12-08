@@ -3,4 +3,5 @@
   <a href="{{ BASE_URL }}{{ POSTS_URL_PREFIX }}/">콘텐츠</a>
   <a href="{{ BASE_URL }}{{ CATEGORY_URL_PREFIX }}/">카테고리</a>
   <a href="{{ BASE_URL }}{{ TAG_URL_PREFIX }}/">태그</a>
+  {% if site.search %}<a href="{{ archive_url('search') }}">검색</a>{% endif %}
 </nav>

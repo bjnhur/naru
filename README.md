@@ -28,6 +28,7 @@ Naru는 한글 콘텐츠 작성에 익숙한 사용자를 위한 간단한 Pytho
 - Markdown 블로그 글과 페이지 생성
 - 초안과 미래 날짜 게시물의 기본 비공개 및 미리보기 옵션
 - 임시 출력으로 검사하는 `naru check`와 자동 재빌드하는 `naru serve`
+- 선택 설정으로 제공하는 제목과 본문의 정적 검색: [검색 가이드](docs/search.md)
 - 표, 각주, 정의 목록, task list, 취소선과 중첩 코드 블록을 포함한 Markdown 문법 지원
 - Markdown 글과 카탈로그를 홈, `/posts/`
   콘텐츠 목록, 카테고리별 목록에 함께 표시
@@ -36,6 +37,9 @@ Naru는 한글 콘텐츠 작성에 익숙한 사용자를 위한 간단한 Pytho
 - 예제 사이트의 GitHub Actions → Pages 자동 배포
 
 ## 어떤 사이트를 만들 수 있나요?
+
+팀에서 에이전트 프롬프트를 공유하는 작은 사이트는
+[프롬프트 라이브러리 예제](examples/prompt-library/README.md)를 참고하세요.
 
 Naru는 콘텐츠를 Markdown으로 작성하고, 배포할 수 있는 정적 HTML
 사이트를 생성합니다.
