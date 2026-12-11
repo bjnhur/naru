@@ -1,0 +1,4 @@
+.copy-code-controls { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+.copy-code-controls button { cursor: pointer; padding: .4rem .7rem; }
+.copy-code-controls button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.copy-code-controls [role="status"] { font-size: .9rem; }

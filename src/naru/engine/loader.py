@@ -136,6 +136,10 @@ class MarkdownLinkTreeprocessor(Treeprocessor):
 
 
 class YouTubeEmbedTreeprocessor(Treeprocessor):
+    def __init__(self, md):
+        super().__init__(md)
+        self.has_thumbnails = False
+
     def run(self, root):
         for paragraph in root.iter("p"):
             if len(paragraph) != 1 or paragraph.text and paragraph.text.strip():
@@ -146,7 +150,8 @@ class YouTubeEmbedTreeprocessor(Treeprocessor):
                 continue
 
             label = (link.text or "").strip()
-            prefix = "YouTube 미리보기:"
+            thumbnail = label.startswith("YouTube 썸네일:")
+            prefix = "YouTube 썸네일:" if thumbnail else "YouTube 미리보기:"
             if not label.startswith(prefix):
                 continue
 
@@ -155,19 +160,36 @@ class YouTubeEmbedTreeprocessor(Treeprocessor):
                 continue
 
             title = label[len(prefix):].strip() or "YouTube 영상"
+            source = f"https://www.youtube-nocookie.com/embed/{video_id}"
+            start = self._start_seconds(link.get("href", ""))
+            if start:
+                source += f"?start={start}"
             paragraph.tag = "div"
             paragraph.attrib.clear()
-            paragraph.set("class", "youtube-embed")
+            paragraph.set("class", "youtube-card" if thumbnail else "youtube-embed")
             paragraph.text = None
             paragraph.remove(link)
-            etree.SubElement(paragraph, "iframe", {
-                "src": f"https://www.youtube-nocookie.com/embed/{video_id}",
-                "title": title,
-                "loading": "lazy",
-                "referrerpolicy": "strict-origin-when-cross-origin",
-                "allow": "accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share",
-                "allowfullscreen": "",
-            })
+            if thumbnail:
+                self.has_thumbnails = True
+                paragraph.set("data-youtube-src", source)
+                paragraph.set("data-youtube-title", title)
+                etree.SubElement(paragraph, "img", {
+                    "src": f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg",
+                    "alt": f"{title} 미리보기", "loading": "lazy",
+                })
+                etree.SubElement(paragraph, "p", {"class": "youtube-card-title"}).text = title
+                etree.SubElement(paragraph, "button", {
+                    "type": "button", "hidden": "", "aria-label": f"{title} 재생",
+                }).text = "영상 재생"
+            else:
+                etree.SubElement(paragraph, "iframe", {
+                    "src": source,
+                    "title": title,
+                    "loading": "lazy",
+                    "referrerpolicy": "strict-origin-when-cross-origin",
+                    "allow": "accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share",
+                    "allowfullscreen": "",
+                })
             fallback_element = etree.Element("a", {
                 "href": link.get("href", ""),
                 "class": "youtube-embed-link",
@@ -179,6 +201,21 @@ class YouTubeEmbedTreeprocessor(Treeprocessor):
                 if paragraph in children:
                     parent.insert(children.index(paragraph) + 1, fallback_element)
                     break
+
+    @staticmethod
+    def _start_seconds(url: str) -> int:
+        query = parse_qs(urlsplit(url).query)
+        for key in ("start", "t"):
+            value = query.get(key, [""])[0]
+            if len(value) > 32:
+                continue
+            if re.fullmatch(r"[0-9]+", value):
+                return int(value)
+            if key == "t":
+                match = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", value)
+                if match and any(match.groups()):
+                    return sum(int(part or 0) * unit for part, unit in zip(match.groups(), (3600, 60, 1)))
+        return 0
 
     @staticmethod
     def _video_id(url: str) -> str:
@@ -299,8 +336,9 @@ class BareUrlExtension(Extension):
             "bare_url",
             85,
         )
+        self.youtube_processor = YouTubeEmbedTreeprocessor(md)
         md.treeprocessors.register(
-            YouTubeEmbedTreeprocessor(md),
+            self.youtube_processor,
             "youtube_embed",
             6,
         )
@@ -447,6 +485,7 @@ def _render_markdown_contents(items: list[dict]):
             linkify_backticked_domains(item.pop("_markdown_source"))
         )
         item["local_image_assets"] = extension.local_image_processor.assets
+        item["has_youtube_thumbnail"] = extension.youtube_processor.has_thumbnails
         item["toc_tokens"] = md.toc_tokens
         if item["type"] == "catalog":
             item["markdown_intro_html"] = item["html_content"]

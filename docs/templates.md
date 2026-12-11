@@ -115,6 +115,13 @@ Markdown 자체의 변환은 Markdown 확장이 담당하며, RSS·sitemap은 �
 
 ## 안전과 호환성
 
+선택 검색의 `template_search.html`에서는 `HEAD_HTML`, `NAV_HTML`, `FOOTER_HTML`,
+`entries`, `search_script`, `search_style`을 사용합니다. `entries`의 각 항목은
+`title`, `text`, `url`입니다. 기본 템플릿은 `tojson`으로 데이터를 삽입합니다.
+검색 전용 CSS와 JavaScript는 검색 화면에서만 불러오므로 기존 head와 문서 템플릿을
+수정할 필요가 없습니다. 메뉴를 덮어썼다면 `archive_url('search')`로 검색에 연결할 수
+있으며 `site.search`로 활성화 여부를 확인합니다.
+
 텍스트와 HTML 속성은 기본적으로 자동 이스케이프됩니다. `HEAD_HTML`,
 `CONTENT_HTML`, `INTRO_GUIDE_HTML` 등 Naru가 만든 HTML 조각은 그대로 삽입됩니다.
 Markdown에 직접 쓴 HTML은 정화하지 않으므로 신뢰할 수 있는 콘텐츠만 빌드하세요.
