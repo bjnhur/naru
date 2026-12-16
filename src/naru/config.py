@@ -54,7 +54,7 @@ MAPPING_FIELDS = {"category_labels", "category_redirects", "author_notes"}
 LIST_FIELDS = {"home_category_order", "home_category_groups"}
 FIELDS = (
     STRING_FIELDS | POSITIVE_FIELDS | NONNEGATIVE_FIELDS | MAPPING_FIELDS | LIST_FIELDS
-) | {"theme"}
+) | {"theme", "search"}
 
 
 class ConfigError(ValueError):
@@ -92,6 +92,7 @@ def load_config(path: Path, *, overrides: dict | None = None) -> dict:
         raise ConfigError(f"{path}: {'; '.join(details)}")
     site_name = data["site_name"]
     defaults = {
+        "search": False,
         "site_slogan_en": site_name,
         "site_slogan_ko": "",
         "site_tagline": site_name,
@@ -123,6 +124,8 @@ def load_config(path: Path, *, overrides: dict | None = None) -> dict:
         "author_note_default": "",
     }
     data = {**defaults, **data}
+    if type(data["search"]) is not bool:
+        raise ConfigError(f"{path}: search must be true or false")
     try:
         data["theme"] = normalize_theme(data.get("theme", {}), path.parent)
     except ValueError as error:

@@ -4,6 +4,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import traceback
 import unicodedata
 from contextvars import ContextVar
@@ -25,6 +26,7 @@ from naru.theme import theme_css
 from . import config as engine_config
 from .ads import render_ad, render_infeed_ad
 from .loader import load_all_contents
+from .media import build_youtube_assets, clean_youtube_assets
 from .metadata import content_sort_key, keyword_content
 from .routes import (
     archive_path,
@@ -36,6 +38,7 @@ from .routes import (
     tag_path,
     track_output_paths,
 )
+from .search import build_search
 from .seo import (
     generate_github_pages_meta,
     generate_page_og_image,
@@ -983,6 +986,21 @@ def build_post(item, catalog_nav_list, category_nav_list, tpl_post, tpl_head, tp
     output_path.write_text(rendered, encoding="utf-8")
     print(f"[OK] {output_path.relative_to(engine_config.OUT_DIR)} 생성 완료")
 
+def _rename_output(source: Path, target: Path):
+    # Windows can temporarily deny a directory rename despite valid permissions.
+    # Persistent denial and unrelated errors must still reach the rollback path.
+    delays = (0.01, 0.05, 0.1)
+    for attempt in range(len(delays) + 1):
+        try:
+            source.rename(target)
+            return
+        except OSError as error:
+            if (sys.platform != "win32" or getattr(error, "winerror", None) not in (5, 32, 33)
+                    or attempt == len(delays)):
+                raise
+            time.sleep(delays[attempt])
+
+
 def build(config: BuildConfig):
     from .config import use_config
 
@@ -1023,13 +1041,13 @@ def build(config: BuildConfig):
                     location += f":{line}"
                 raise ValueError(f"{location}: template error: {error}") from error
         if config.output_dir.exists():
-            config.output_dir.rename(backup)
+            _rename_output(config.output_dir, backup)
         try:
-            staged_output.rename(config.output_dir)
+            _rename_output(staged_output, config.output_dir)
         except OSError as error:
             if backup.exists():
                 try:
-                    backup.rename(config.output_dir)
+                    _rename_output(backup, config.output_dir)
                 except OSError as rollback_error:
                     clean_workspace = False
                     raise OSError(
@@ -1061,6 +1079,9 @@ def _build(config: BuildConfig):
     tpl_nav = templates.get_template("partial_nav.html")
     tpl_footer = templates.get_template("partial_footer.html")
     pending = default_template_names()
+    if not config.settings.get("search", False):
+        # Explicit references are still followed by the traversal below.
+        pending = [name for name in pending if name != "template_search.html"]
     checked = set()
     while pending:
         name = pending.pop()
@@ -1080,6 +1101,7 @@ def _build(config: BuildConfig):
     engine_config.OUT_DIR.mkdir(parents=True, exist_ok=True)
     clean_generated_pages()
     clean_post_images()
+    clean_youtube_assets()
     docs_assets = engine_config.OUT_DIR / "assets"
     if (engine_config.BASE_DIR / "assets").exists():
         if docs_assets.exists():
@@ -1114,6 +1136,7 @@ def _build(config: BuildConfig):
             f"{engine_config.BASE_URL}/{quote(relative, safe='/')}?v={version}"
         )
     templates.globals["THEME_STYLESHEETS"] = theme_stylesheets
+    templates.globals["YOUTUBE_ASSETS"] = build_youtube_assets(items)
     site_domain = generate_github_pages_meta()
 
     sync_post_images(items, docs_assets)
@@ -1185,6 +1208,14 @@ def _build(config: BuildConfig):
         build_post(hub, catalog_nav_list, category_nav_list, tpl_post, tpl_head, tpl_nav, footer_html, docs_assets, site_domain, all_posts, hubs, top_nav_links)
 
     build_category_redirects()
+    if config.settings.get("search", False):
+        search_head = render_head(
+            tpl_head, title=f"문서 검색 | {engine_config.SITE_NAME}",
+            description="제목과 본문에서 문서를 검색합니다.", tags=[],
+            canonical_path=archive_path("search"), og_image="",
+        )
+        search_path = build_search(items, search_head, nav_html, footer_html)
+        archive_paths.append(search_path)
     warn_broken_fragments(items)
     generate_sitemap(items + hubs, archive_paths)
     generate_rss([item for item in items if item["type"] != "page"])

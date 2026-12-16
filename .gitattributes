@@ -1,0 +1,2 @@
+# Preserve the review skill byte for byte.
+skills/review-compatibility/SKILL.md -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
