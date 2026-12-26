@@ -56,6 +56,7 @@ JavaScript가 꺼져 있으면 활성화 안내를 표시하며, 나머지 문�
 `/assets/naru-search.js`, `/assets/naru-search.css`를 생성합니다.
 기존 페이지나 정적 파일과 충돌하면 덮어쓰지 않고 오류로 중단해 이전 출력을 보존합니다.
 기존 `/search/` 페이지가 있는 사이트는 검색을 켜기 전에 경로 사용 여부를 확인하세요.
+검색 페이지는 `noindex, follow`로 생성하며 사이트맵에는 넣지 않습니다.
 
 화면은 `templates/template_search.html`로 덮어쓸 수 있습니다.
 [템플릿 가이드](templates.md)의 검색 변수 계약을 참고하세요.

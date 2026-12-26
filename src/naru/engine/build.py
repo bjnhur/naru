@@ -1213,9 +1213,9 @@ def _build(config: BuildConfig):
             tpl_head, title=f"문서 검색 | {engine_config.SITE_NAME}",
             description="제목과 본문에서 문서를 검색합니다.", tags=[],
             canonical_path=archive_path("search"), og_image="",
+            robots="noindex, follow",
         )
-        search_path = build_search(items, search_head, nav_html, footer_html)
-        archive_paths.append(search_path)
+        build_search(items, search_head, nav_html, footer_html)
     warn_broken_fragments(items)
     generate_sitemap(items + hubs, archive_paths)
     generate_rss([item for item in items if item["type"] != "page"])

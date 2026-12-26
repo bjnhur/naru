@@ -118,6 +118,13 @@ class SearchBuildTests(unittest.TestCase):
                 self.assertIn('type="search" name="q"', nav)
                 self.assertIn('type="submit"', nav)
 
+    def test_search_page_is_noindex_and_excluded_from_sitemap(self):
+        self.post()
+        output = self.build()
+        page = (output / "search" / "index.html").read_text("utf-8")
+        self.assertIn('content="noindex, follow"', page)
+        self.assertNotIn("/search/", (output / "sitemap.xml").read_text("utf-8"))
+
     def test_search_data_escapes_script_terminator_and_title(self):
         title = '</script><script>alert("title")</script>'
         self.post(title=title, body="본문 &amp; <b>강조</b>")
